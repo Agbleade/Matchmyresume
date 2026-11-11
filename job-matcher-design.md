@@ -1,0 +1,134 @@
+# Job Matcher: Design Notes for Building
+
+The design from CS325 Project 1A (submitted 2026-10-16), kept so we can build it.
+
+## What it does
+
+A US entry-level job seeker uploads a PDF resume. The system ranks stored job postings by how many of each job's requirements the resume covers, by meaning rather than exact words, and shows the top 20.
+
+## Data sources (changed 2026-11-10)
+
+The first build step probed The Muse API, and the API turned out to be gone: the jobs address returned 404, the old address returned 403, and the developer docs now redirect to the About page. Adzuna and Jooble were rejected because their search results contain only a snippet of each description (~150 characters), with no requirement bullets to match on.
+
+**Decision: depth over breadth.** "Good matching is one of the prime roles of my app." We use sources that return full postings:
+
+| Source | Access | What it gives |
+| --- | --- | --- |
+| **Greenhouse job boards** | `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`, no key | Full HTML descriptions with `<li>` bullets. The docs say: "Job Board data is publicly available, so authentication is not required for any GET endpoints." |
+| **Lever job boards** | `GET https://api.lever.co/v0/postings/{site}?mode=json`, no key | Requirements already split into sections such as "What We Require". The docs say the API is "designed to help you create a job site". |
+| **USAJOBS** | Free key from developer.usajobs.gov, in `.env` | Federal jobs with full qualifications; adds non-tech breadth |
+
+Both live tests on 2026-11-10 worked: Airbnb's board on Greenhouse returned 201 jobs, and Palantir's board on Lever returned 304.
+
+**Consequence:** Greenhouse and Lever work one company at a time, so the system keeps a **company list** (`companies` file: source and board token). Coverage equals the list, so the list is curated and grown over time. This is an accepted trade-off.
+
+**Candidate feature:** users add companies they care about, so their dream company is never missed.
+
+**Known gap:** Workday, used by many large non-tech employers, has no official public jobs API, so it is out. Revisit if one appears.
+
+## Scope
+
+- **In scope:**
+  - US jobs, entry level, any industry (coverage limited by the company list plus USAJOBS)
+  - English resumes, text PDFs only
+  - Optional location filter (remote jobs always pass)
+  - Tags: remote; level not stated; education required or preferred
+- **Out of scope for now:**
+  - Salary filter
+  - Scanned PDFs (would need OCR)
+  - Languages other than English, and jobs outside the US
+
+## Two halves
+
+1. **Daily preparation (6 AM, no user):** Task Scheduler → Job Collector (adapters: Greenhouse, Lever, USAJOBS) → Job Processor → Job Store
+2. **Search (user waiting):** User Interface → Resume Reader → Matcher → User Interface
+
+## Modules
+
+| # | Module | Job |
+| --- | --- | --- |
+| 1 | Job Collector | Has one **adapter** per source (Greenhouse, Lever, USAJOBS). Each adapter calls its API and converts the answer into one common raw-posting format: source, source_id, title, company, locations, description_html, requirement_sections (if the source gives them), link, posted_date. Goes down the company list, plus the USAJOBS search. Keeps US jobs only. Retries 3 times with backoff on 500/503 or timeout; one failing company doesn't stop the others. |
+| 2 | Job Processor | Strips HTML (BeautifulSoup), extracts requirement lines, tags, deduplicates, embeds each line, saves in one transaction. |
+| 3 | Job Store | SQLite file `jobs.db`. |
+| 4 | Resume Reader | Checks the file (PDF, under 5 MB), extracts text (pypdf), checks for at least 50 words, splits into lines, removes contact info, embeds. Never saves the resume. |
+| 5 | Matcher | Loads jobs, applies the location filter, scores, ranks, labels, builds results. |
+| 6 | User Interface | Local Streamlit page; turn off `gatherUsageStats`. |
+
+### Job Processor details
+
+- **Requirement lines:**
+  - Use the source's own requirement sections when given (Lever lists, USAJOBS qualifications).
+  - Otherwise, use the bullets (`<li>`) under Requirements or Qualifications headings.
+  - If there are no bullets, split the description into sentences instead.
+  - Drop lines under 3 words.
+- **Tags:**
+  - **Remote:** the location or workplace type says remote.
+  - **Level not stated:** no level is given. The ATS boards list all of a company's jobs, so this rule now does the entry-level filtering.
+  - **Excluded:** "Senior", "Staff", "Principal", "Lead" or "Manager" in the title, or "5+ years" in the text.
+  - **Education:** "degree" or "licence" near "required" or "preferred".
+- **Duplicates:**
+  - Same source and source_id: update the stored job.
+  - Same title, company and location: keep the newest.
+
+## Data (SQLite)
+
+- **jobs:** id, title, company, location, remote, level_stated, education_tag, link, posted_date, last_seen
+- **requirements:** job_id, line_text, embedding (384 float32 values as bytes)
+- **Cleanup:**
+  - Delete jobs not seen for 3 days.
+  - Delete jobs posted more than 60 days ago.
+- **Stale data:** if the data is more than 1 day old when the app opens, run the Collector first.
+
+## Matching
+
+- **Model:** `sentence-transformers/all-MiniLM-L6-v2`. It gives 384 numbers per line, reads at most 256 word pieces, runs locally, and is about 90 MB.
+- **Covered:** a requirement counts as covered if `max cosine(requirement, any resume line) >= 0.5`.
+### Scoring: the middle path (decided 2026-11-02)
+
+1. **Score:** `covered / total requirements`.
+2. **Labels:**
+
+   | Score | Label |
+   | --- | --- |
+   | 60% and above | Strong, but only if the job has at least 3 requirement lines |
+   | 40–59% | Partial |
+   | 1–39% | Low |
+   | 0% | Hidden |
+
+   A job with 1 or 2 requirement lines can be labelled Partial at most, whatever its score.
+3. **Sorting:**
+   1. By label: Strong first, then Partial, then Low.
+   2. Within a label, by score.
+   3. When the score is tied, by the average similarity of the covered requirements.
+
+   Rule 3 is what makes the cap in rule 2 actually change the ranking.
+
+- **Results:** keep the top 20. Each card shows the label, "You meet X of Y requirements", and the missing requirements. The average similarity is never shown.
+- The 0.5, 60, 40 and 3-line values are starting values, to be tuned on real resumes.
+
+**Why this path:** the user's reason: "I would take the middle path at this stage, maybe some tradeoffs may come along the way but not yet." It keeps the simple "X of Y" explanation and the Part 1 labels, and it stops short, vague postings from outranking detailed good fits.
+
+**Known weakness:** a borderline match (0.51) still counts the same as a strong one (0.95), except when breaking ties.
+
+**Revisit if** testing shows borderline matches causing bad rankings. Then switch to a weighted score: `sum of similarities of covered requirements / total requirements`. The labels would need retuning, and the card would still show "X of Y".
+
+Examples checked:
+
+| Job | Requirements | Covered | Score | Label | Rank |
+| --- | --- | --- | --- | --- | --- |
+| A | 2 | 2 at 0.55 | 100% | Partial (capped) | 2nd |
+| B | 4 | 3 at 0.9 | 75% | Strong | 1st |
+| E | 5 | 3 | 60% | Strong | 1st |
+| F | 2 | 2 | 100% | Partial (capped) | 2nd |
+
+## Before building
+
+- The user registers for a USAJOBS key (free) and puts it in `.env`, never in code.
+- Build a starting company list of Greenhouse and Lever board tokens.
+- Collect a small set of test resumes and check the rankings by hand to tune the thresholds.
+
+## Later
+
+- Users adding their own companies (candidate feature).
+- Add a source with an official full-text API if one appears (for example, Workday or The Muse returning). Only a new Collector adapter is needed.
+- Add OCR for scanned PDFs.

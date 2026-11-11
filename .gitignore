@@ -1,0 +1,10 @@
+# Python virtual environment and caches
+.venv/
+__pycache__/
+
+# Secrets: the API key lives here and must never be committed
+.env
+
+# Local data
+*.db
+logs/
