@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from jobmatcher.sources import greenhouse
+from jobmatcher.sources.http import SourceError
 from tests.fakes import FakeResponse, FakeSession
 
 
@@ -49,10 +52,17 @@ def test_invalid_job_is_skipped_and_the_rest_kept(caplog):
     assert "missing description_html" in caplog.text
 
 
-def test_unknown_board_returns_nothing_and_logs(caplog):
+def test_unknown_board_raises_for_the_collector_to_handle():
     session = FakeSession(FakeResponse(404))
-    assert greenhouse.fetch_company("no-such-company", session=session) == []
-    assert "no-such-company" in caplog.text
+    with pytest.raises(SourceError) as error:
+        greenhouse.fetch_company("no-such-company", session=session)
+    assert error.value.status == 404
+
+
+def test_unexpected_answer_shape_raises():
+    session = FakeSession(FakeResponse(200, ["not", "an", "object"]))
+    with pytest.raises(SourceError, match="expected an object"):
+        greenhouse.fetch_company("acme", session=session)
 
 
 def test_missing_company_name_falls_back_to_board_token():

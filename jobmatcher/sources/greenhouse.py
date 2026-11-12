@@ -20,19 +20,15 @@ API_URL = "https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs"
 def fetch_company(board_token, session=None, sleep=None):
     """Return the valid postings on one company's Greenhouse board.
 
-    A board that can't be read (wrong token, Greenhouse down) is logged and
-    returns [], so one bad company never stops the rest of the collection.
+    Raises SourceError if the board can't be read (wrong token, Greenhouse
+    down); the Collector records that company as failed and carries on.
     """
     kwargs = {"session": session}
     if sleep is not None:
         kwargs["sleep"] = sleep
-    try:
-        data = get_json(
-            API_URL.format(board_token=board_token), params={"content": "true"}, **kwargs
-        )
-    except SourceError as error:
-        log.warning("Greenhouse board %r skipped: %s", board_token, error)
-        return []
+    data = get_json(API_URL.format(board_token=board_token), params={"content": "true"}, **kwargs)
+    if not isinstance(data, dict):
+        raise SourceError(f"Greenhouse board {board_token!r}: expected an object, got {type(data).__name__}")
 
     postings = []
     for job in data.get("jobs", []):

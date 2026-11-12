@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import pytest
 
 from jobmatcher.sources import lever
+from jobmatcher.sources.http import SourceError
 from tests.fakes import FakeResponse, FakeSession
 
 
@@ -108,16 +109,17 @@ def test_posting_with_no_text_anywhere_is_skipped_and_the_rest_kept(caplog):
     assert "missing description_html" in caplog.text
 
 
-def test_unknown_site_returns_nothing_and_logs(caplog):
+def test_unknown_site_raises_for_the_collector_to_handle():
     session = FakeSession(FakeResponse(404))
-    assert lever.fetch_company("no-such-company", session=session) == []
-    assert "no-such-company" in caplog.text
+    with pytest.raises(SourceError) as error:
+        lever.fetch_company("no-such-company", session=session)
+    assert error.value.status == 404
 
 
-def test_unexpected_answer_shape_returns_nothing(caplog):
+def test_unexpected_answer_shape_raises():
     session = FakeSession(FakeResponse(200, {"ok": False}))
-    assert lever.fetch_company("acme", session=session) == []
-    assert "expected a list" in caplog.text
+    with pytest.raises(SourceError, match="expected a list"):
+        lever.fetch_company("acme", session=session)
 
 
 def test_missing_or_odd_dates_become_none():

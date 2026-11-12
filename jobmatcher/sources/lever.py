@@ -43,20 +43,15 @@ def fetch_company(site, company_name=None, session=None, sleep=None):
 
     `company_name` is the display name from the company list; Lever doesn't send
     one, so without it we fall back to the site name (e.g. "palantir").
-    A board that can't be read is logged and returns [].
+    Raises SourceError if the board can't be read; the Collector records that
+    company as failed and carries on.
     """
     kwargs = {"session": session}
     if sleep is not None:
         kwargs["sleep"] = sleep
-    try:
-        data = get_json(API_URL.format(site=site), params={"mode": "json"}, **kwargs)
-    except SourceError as error:
-        log.warning("Lever site %r skipped: %s", site, error)
-        return []
-
+    data = get_json(API_URL.format(site=site), params={"mode": "json"}, **kwargs)
     if not isinstance(data, list):
-        log.warning("Lever site %r skipped: expected a list of postings, got %s", site, type(data).__name__)
-        return []
+        raise SourceError(f"Lever site {site!r}: expected a list of postings, got {type(data).__name__}")
 
     postings = []
     for job in data:

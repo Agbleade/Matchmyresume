@@ -10,12 +10,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from jobmatcher.sources import greenhouse  # noqa: E402
+from jobmatcher.sources.http import SourceError  # noqa: E402
 
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
 
 tokens = sys.argv[1:] or ["airbnb", "duolingo", "discord"]
 for token in tokens:
-    postings = greenhouse.fetch_company(token)
+    try:
+        postings = greenhouse.fetch_company(token)
+    except SourceError as error:
+        print(f"\n{token}: FAILED: {error}")
+        continue
     with_bullets = sum("<li>" in p.description_html for p in postings)
     print(f"\n{token}: {len(postings)} postings, {with_bullets} with <li> bullets")
     for p in postings[:3]:
