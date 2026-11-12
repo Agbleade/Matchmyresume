@@ -1,0 +1,64 @@
+source,token,name,industry
+greenhouse,airbnb,Airbnb,tech
+greenhouse,stripe,Stripe,tech
+greenhouse,duolingo,Duolingo,tech
+greenhouse,discord,Discord,tech
+greenhouse,figma,Figma,tech
+greenhouse,reddit,Reddit,tech
+greenhouse,pinterest,Pinterest,tech
+greenhouse,dropbox,Dropbox,tech
+greenhouse,lyft,Lyft,tech
+greenhouse,instacart,Instacart,tech
+greenhouse,cloudflare,Cloudflare,tech
+greenhouse,gitlab,GitLab,tech
+greenhouse,asana,Asana,tech
+greenhouse,datadog,Datadog,tech
+greenhouse,mongodb,MongoDB,tech
+greenhouse,okta,Okta,tech
+greenhouse,twilio,Twilio,tech
+greenhouse,squarespace,Squarespace,tech
+greenhouse,databricks,Databricks,tech
+greenhouse,samsara,Samsara,tech
+greenhouse,checkr,Checkr,tech
+greenhouse,klaviyo,Klaviyo,tech
+greenhouse,attentive,Attentive,tech
+greenhouse,gusto,Gusto,tech
+greenhouse,toast,Toast,tech
+greenhouse,clear,CLEAR,tech
+lever,palantir,Palantir,tech
+greenhouse,robinhood,Robinhood,finance
+greenhouse,coinbase,Coinbase,finance
+greenhouse,affirm,Affirm,finance
+greenhouse,chime,Chime,finance
+greenhouse,brex,Brex,finance
+greenhouse,betterment,Betterment,finance
+greenhouse,sofi,SoFi,finance
+greenhouse,carta,Carta,finance
+greenhouse,mercury,Mercury,finance
+greenhouse,oscar,Oscar Health,healthcare
+greenhouse,zocdoc,Zocdoc,healthcare
+greenhouse,garnerhealth,Garner Health,healthcare
+greenhouse,talkspace,Talkspace,healthcare
+greenhouse,omadahealth,Omada Health,healthcare
+lever,ro,Ro,healthcare
+lever,lyrahealth,Lyra Health,healthcare
+greenhouse,glossier,Glossier,retail
+greenhouse,sweetgreen,Sweetgreen,retail
+greenhouse,faire,Faire,retail
+greenhouse,peloton,Peloton,retail
+greenhouse,renttherunway,Rent the Runway,retail
+greenhouse,misfitsmarket,Misfits Market,retail
+greenhouse,stitchfix,Stitch Fix,retail
+greenhouse,harrys,Harry's,retail
+lever,gopuff,Gopuff,retail
+greenhouse,coursera,Coursera,education
+greenhouse,voxmedia,Vox Media,media
+greenhouse,roblox,Roblox,media
+greenhouse,riotgames,Riot Games,media
+greenhouse,epicgames,Epic Games,media
+greenhouse,twitch,Twitch,media
+lever,spotify,Spotify,media
+greenhouse,flexport,Flexport,logistics
+greenhouse,waymo,Waymo,transport
+greenhouse,nuro,Nuro,transport
+lever,zoox,Zoox,transport

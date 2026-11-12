@@ -16,9 +16,9 @@ The first build step probed The Muse API, and the API turned out to be gone: the
 | --- | --- | --- |
 | **Greenhouse job boards** | `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`, no key | Full HTML descriptions with `<li>` bullets. The docs say: "Job Board data is publicly available, so authentication is not required for any GET endpoints." |
 | **Lever job boards** | `GET https://api.lever.co/v0/postings/{site}?mode=json`, no key | Requirements already split into sections such as "What We Require". The docs say the API is "designed to help you create a job site". |
-| **USAJOBS** | Free key from developer.usajobs.gov, in `.env` | Federal jobs with full qualifications; adds non-tech breadth |
-
 Both live tests on 2026-11-10 worked: Airbnb's board on Greenhouse returned 201 jobs, and Palantir's board on Lever returned 304.
+
+**USAJOBS dropped (2026-11-11).** Most federal jobs are open only to US citizens and nationals, so for international students, the user among them, it would mostly show jobs they can't apply for. Dropping it also removes the only source that needed a key.
 
 **Consequence:** Greenhouse and Lever work one company at a time, so the system keeps a **company list** (`companies` file: source and board token). Coverage equals the list, so the list is curated and grown over time. This is an accepted trade-off.
 
@@ -29,7 +29,7 @@ Both live tests on 2026-11-10 worked: Airbnb's board on Greenhouse returned 201 
 ## Scope
 
 - **In scope:**
-  - US jobs, entry level, any industry (coverage limited by the company list plus USAJOBS)
+  - US jobs, entry level, any industry (coverage limited by the company list)
   - English resumes, text PDFs only
   - Optional location filter (remote jobs always pass)
   - Tags: remote; level not stated; education required or preferred
@@ -40,14 +40,14 @@ Both live tests on 2026-11-10 worked: Airbnb's board on Greenhouse returned 201 
 
 ## Two halves
 
-1. **Daily preparation (6 AM, no user):** Task Scheduler → Job Collector (adapters: Greenhouse, Lever, USAJOBS) → Job Processor → Job Store
+1. **Daily preparation (6 AM, no user):** Task Scheduler → Job Collector (adapters: Greenhouse, Lever) → Job Processor → Job Store
 2. **Search (user waiting):** User Interface → Resume Reader → Matcher → User Interface
 
 ## Modules
 
 | # | Module | Job |
 | --- | --- | --- |
-| 1 | Job Collector | Has one **adapter** per source (Greenhouse, Lever, USAJOBS). Each adapter calls its API and converts the answer into one common raw-posting format: source, source_id, title, company, locations, description_html, requirement_sections (if the source gives them), link, posted_date. Goes down the company list, plus the USAJOBS search. Keeps US jobs only. Retries 3 times with backoff on 500/503 or timeout; one failing company doesn't stop the others. |
+| 1 | Job Collector | Has one **adapter** per source (Greenhouse, Lever). Each adapter calls its API and converts the answer into one common raw-posting format (`jobmatcher/postings.py`: source, source_id, title, company, url, description_html, locations, remote, requirement_lines, posted_at). Goes down the company list. The Processor keeps US jobs only. Retries 3 times with backoff on 500/503 or timeout; one failing company doesn't stop the others. |
 | 2 | Job Processor | Strips HTML (BeautifulSoup), extracts requirement lines, tags, deduplicates, embeds each line, saves in one transaction. |
 | 3 | Job Store | SQLite file `jobs.db`. |
 | 4 | Resume Reader | Checks the file (PDF, under 5 MB), extracts text (pypdf), checks for at least 50 words, splits into lines, removes contact info, embeds. Never saves the resume. |
@@ -57,7 +57,7 @@ Both live tests on 2026-11-10 worked: Airbnb's board on Greenhouse returned 201 
 ### Job Processor details
 
 - **Requirement lines:**
-  - Use the source's own requirement sections when given (Lever lists, USAJOBS qualifications).
+  - Use the source's own requirement lines when given (Lever's requirement sections).
   - Otherwise, use the bullets (`<li>`) under Requirements or Qualifications headings.
   - If there are no bullets, split the description into sentences instead.
   - Drop lines under 3 words.
@@ -123,12 +123,14 @@ Examples checked:
 
 ## Before building
 
-- The user registers for a USAJOBS key (free) and puts it in `.env`, never in code.
 - Build a starting company list of Greenhouse and Lever board tokens.
+- Decide how many years of required experience still count as entry level. Live postings say "1+ years", "4+ years", and "At least three years".
 - Collect a small set of test resumes and check the rankings by hand to tune the thresholds.
 
 ## Later
 
 - Users adding their own companies (candidate feature).
+- **Work-authorization tag** (deferred by the user on 2026-11-11). Detect phrases such as "without sponsorship", "unable to sponsor visas", "US citizenship required" or "security clearance", tag the job "No sponsorship" or "US citizens only", and let users hide those jobs, like the location filter. This matters for international students.
+- USAJOBS, only if the users include many US citizens. Every job would need a "US citizens only" tag.
 - Add a source with an official full-text API if one appears (for example, Workday or The Muse returning). Only a new Collector adapter is needed.
 - Add OCR for scanned PDFs.

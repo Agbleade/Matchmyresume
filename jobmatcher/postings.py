@@ -1,6 +1,6 @@
 """The raw-posting format: the contract between the Job Collector and the Job Processor.
 
-Every source adapter (Greenhouse, Lever, USAJOBS) converts what its API returns
+Every source adapter (Greenhouse, Lever) converts what its API returns
 into a RawPosting. The Processor only ever sees RawPostings, so it never needs
 to know which source a job came from. Adding a new source means writing one new
 adapter that produces RawPostings; nothing downstream changes.
@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
-SOURCES = ("greenhouse", "lever", "usajobs")
+SOURCES = ("greenhouse", "lever")
 
 
 class InvalidPosting(ValueError):
@@ -24,7 +24,7 @@ class InvalidPosting(ValueError):
 @dataclass
 class RawPosting:
     # Required: a posting without these can't be matched, shown, or deduplicated.
-    source: str  # which adapter produced it: "greenhouse", "lever" or "usajobs"
+    source: str  # which adapter produced it: "greenhouse" or "lever"
     source_id: str  # the job's ID inside that source; (source, source_id) is unique
     title: str
     company: str

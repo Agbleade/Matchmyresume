@@ -1,0 +1,85 @@
+# Candidate board tokens to check with find_companies.py (guesses until checked).
+# Rule for data/companies.csv (2026-11-11): keep a board if it is live and has
+# at least 10 US jobs on the day it is checked. Cloudflare and Nuro were kept
+# although the rough US check read 0, because their locations use full state names.
+#
+# Checked 2026-11-11 and NOT found on Greenhouse or Lever under these tokens:
+# nerdwallet marqeta tempus benchling cityblock devotedhealth headway etsy wayfair
+# warbyparker allbirds buzzfeed anduril cruise hims springhealth hingehealth color
+# cerebral sword away imperfectfoods freshly grubhub doordash plaid rippling deel
+# navan canva grammarly quizlet chegg outschool teachforamerica kipp citizensbank
+#
+# Live but under 10 US jobs on 2026-11-11 (re-check later):
+# airtable khanacademy guild flatironhealth includedhealth modernhealth nomihealth
+# carbonhealth goodeggs ramp remote calendly bombas newsela thrivemarket greenhouse
+# Tech
+airbnb
+stripe
+duolingo
+discord
+figma
+reddit
+pinterest
+dropbox
+lyft
+instacart
+cloudflare
+gitlab
+asana
+airtable
+datadog
+mongodb
+okta
+twilio
+squarespace
+databricks
+samsara
+palantir
+spotify
+zoox
+# Finance
+robinhood
+coinbase
+affirm
+chime
+brex
+betterment
+nerdwallet
+sofi
+marqeta
+# Healthcare and science
+oscar
+zocdoc
+tempus
+flatironhealth
+benchling
+cityblock
+devotedhealth
+headway
+# Retail and consumer
+etsy
+wayfair
+warbyparker
+glossier
+allbirds
+sweetgreen
+gopuff
+faire
+peloton
+# Education
+khanacademy
+coursera
+guild
+# Media and gaming
+voxmedia
+buzzfeed
+roblox
+riotgames
+epicgames
+twitch
+# Logistics, transport, hardware
+flexport
+anduril
+waymo
+nuro
+cruise
