@@ -89,7 +89,9 @@ First full run, on 11,098 postings: **2,526 jobs kept** (1,522 entry and 1,004 l
 - **requirements:** job_id, line_text, embedding (384 float32 values as bytes)
 - **Cleanup:**
   - Delete jobs not seen for 3 days.
-  - Delete jobs posted more than 60 days ago.
+  - ~~Delete jobs posted more than 60 days ago.~~ **Dropped 2026-11-15.** On the first real run this rule deleted 1,715 of 2,526 jobs. Company boards keep many roles open for months, and a job still on its board is still open. The 3-day rule already removes closed jobs.
+- **As built:** `jobs` table plus a `lines` table with **one embedding per unique requirement text** (8,308 unique lines across 2,526 jobs, about a third of the total), linked through `job_lines`. Each morning only new lines need the model.
+- **Model:** loaded from the local copy, with no network access, after the first download.
 - **Stale data:** if the data is more than 1 day old when the app opens, run the Collector first.
 
 ## Matching
