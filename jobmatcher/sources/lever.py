@@ -6,33 +6,23 @@ job site" (Lever postings API docs).
 
 Lever splits each posting into titled sections ("lists"). Only some of them are
 requirements: "What We Require" is, "Core Responsibilities" and "To Apply" are
-not. So we pick requirement sections by their heading and pass their bullets on
-as requirement_lines. If no heading looks like requirements, requirement_lines
+not. So we pick requirement sections by their heading (the shared rule in
+jobmatcher/text.py) and pass their bullets on as requirement_lines. If no heading looks like requirements, requirement_lines
 stays empty and the Processor extracts lines from the description itself.
 """
 
 import logging
-import re
 from datetime import datetime, timezone
 
 from bs4 import BeautifulSoup
 
 from jobmatcher.postings import InvalidPosting, RawPosting
 from jobmatcher.sources.http import SourceError, get_json
+from jobmatcher.text import is_requirement_heading
 
 log = logging.getLogger(__name__)
 
 API_URL = "https://api.lever.co/v0/postings/{site}"
-
-# Heading words that mean "this section lists what the candidate needs".
-# "requir" also catches the real typo "What We Required" seen on a live board;
-# "who you" catches Spotify's "Who You Are". "What You'll Do" (duties) and
-# "Where You'll Be" (location) deliberately don't match.
-REQUIREMENT_HEADING = re.compile(
-    r"requir|qualif|what we value|you (?:have|bring|need)|what you.ll need|who you|"
-    r"skills|technolog|about you|looking for|must have|nice to have",
-    re.IGNORECASE,
-)
 
 # workplaceType -> remote. Hybrid jobs still need you near an office, so not remote.
 REMOTE = {"remote": True, "onsite": False, "hybrid": False}
@@ -102,7 +92,7 @@ def requirement_lines(sections):
     """Bullets from the sections whose heading looks like requirements."""
     lines = []
     for section in sections:
-        if REQUIREMENT_HEADING.search(section.get("text") or ""):
+        if is_requirement_heading(section.get("text")):
             soup = BeautifulSoup(section.get("content") or "", "html.parser")
             lines.extend(li.get_text(" ", strip=True) for li in soup.find_all("li"))
     return lines

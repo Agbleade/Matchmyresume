@@ -49,6 +49,16 @@ def test_unknown_source_is_rejected():
         make(source="themuse")
 
 
+def test_round_trip_through_a_dict():
+    from datetime import datetime, timezone
+
+    posting = make(locations=["Chicago, IL"], remote=True, requirement_lines=["SQL"],
+                   posted_at=datetime(2026, 11, 10, 9, 30, tzinfo=timezone.utc))
+    data = posting.to_dict()
+    assert data["posted_at"] == "2026-11-10T09:30:00+00:00"
+    assert RawPosting.from_dict(data) == posting
+
+
 def test_text_is_trimmed_and_empty_list_entries_dropped():
     posting = make(
         title="  Junior Data Analyst ",

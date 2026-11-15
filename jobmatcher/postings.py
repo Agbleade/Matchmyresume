@@ -6,7 +6,7 @@ to know which source a job came from. Adding a new source means writing one new
 adapter that produces RawPostings; nothing downstream changes.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Optional
 
@@ -59,3 +59,17 @@ class RawPosting:
     def key(self) -> tuple[str, str]:
         """The identity the Processor uses to spot a job it has already stored."""
         return (self.source, self.source_id)
+
+    def to_dict(self) -> dict:
+        """Plain values only (the date as ISO text), so a posting can be saved as JSON."""
+        data = asdict(self)
+        data["posted_at"] = self.posted_at.isoformat() if self.posted_at else None
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "RawPosting":
+        """The reverse of to_dict; runs the same validation as any new posting."""
+        data = dict(data)
+        if data.get("posted_at"):
+            data["posted_at"] = datetime.fromisoformat(data["posted_at"])
+        return cls(**data)
