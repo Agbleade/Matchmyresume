@@ -36,7 +36,8 @@ def test_us_locations(text, states):
     "text",
     ["Bengaluru, India", "Singapore", "London", "Toronto, Ontario, Canada", "Remote Canada",
      "Canada - Remote (ON, AB, BC, or NS Only)", "Mexico City", "Dublin", "Gurugram",
-     "São Paulo, São Paulo, Brazil", "Remote - United Kingdom"],
+     "São Paulo, São Paulo, Brazil", "Remote - United Kingdom", "Swansea, Wales", "Luxembourg",
+     "Reykjavík", "Brussels", "Kuala Lumpur"],
 )
 def test_locations_outside_the_us(text):
     assert read_location(text)[0] == "non_us"

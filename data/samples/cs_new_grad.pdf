@@ -1,0 +1,50 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 1047 >>
+stream
+BT /F1 10 Tf 13 TL 50 790 Td
+(Jordan Rivera) Tj T*
+(jordan.rivera@example.com | \(314\) 555-0142 | github.com/jrivera-example) Tj T*
+(EDUCATION) Tj T*
+(B.S. in Computer Science, Saint Louis University, expected May 2027) Tj T*
+(Relevant coursework: Data Structures, Algorithms, Databases, Software Engineering) Tj T*
+(EXPERIENCE) Tj T*
+(Software Engineering Intern, Midwest Logistics Co., Summer 2026) Tj T*
+(- Built a React dashboard that shows delivery times for the operations team) Tj T*
+(- Wrote REST APIs in Python with Flask and tested them with pytest) Tj T*
+(- Wrote SQL queries in PostgreSQL to speed up weekly reports) Tj T*
+(PROJECTS) Tj T*
+(- Campus Events app: a full-stack web app with JavaScript, Node.js and MongoDB) Tj T*
+(- Built a machine learning model in Python with scikit-learn to predict bike rentals) Tj T*
+(SKILLS) Tj T*
+(Languages: Python, Java, JavaScript, SQL, HTML, CSS) Tj T*
+(Tools: Git, Docker, Linux, AWS, React) Tj T*
+(Strong teamwork and written communication from leading a four-person class project) Tj T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1410
+%%EOF

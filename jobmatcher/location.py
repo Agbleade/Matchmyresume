@@ -59,7 +59,10 @@ ELSEWHERE = re.compile(
     r"bengaluru|bangalore|gurugram|gurgaon|hyderabad|chennai|pune|mumbai|delhi|noida|"
     r"tokyo|stockholm|warsaw|krakow|sydney|melbourne|paris|berlin|munich|amsterdam|"
     r"milan|madrid|barcelona|lisbon|belgrade|zurich|tel aviv|seoul|shanghai|beijing|"
-    r"manila|sao paulo|são paulo|cdmx|bogota|buenos aires",
+    r"manila|sao paulo|são paulo|cdmx|bogota|buenos aires|"
+    r"wales|scotland|northern ireland|cardiff|swansea|edinburgh|glasgow|manchester|belfast|"
+    r"iceland|reykjav|luxembourg|brussels|bucharest|slovenia|ljubljana|cambodia|phnom penh|"
+    r"kuala lumpur|prague|vienna|budapest|athens|copenhagen|oslo|helsinki|tallinn|vilnius|riga",
     re.IGNORECASE,
 )
 

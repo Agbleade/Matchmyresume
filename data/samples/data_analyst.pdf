@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 920 >>
+stream
+BT /F1 10 Tf 13 TL 50 790 Td
+(Sam Okafor) Tj T*
+(sam.okafor@example.com | \(617\) 555-0119 | linkedin.com/in/sam-okafor-example) Tj T*
+(EDUCATION) Tj T*
+(B.A. in Economics with a minor in Statistics, University of Massachusetts, May 2026) Tj T*
+(EXPERIENCE) Tj T*
+(Data Analyst Intern, Bay State Health Plan, Summer 2025) Tj T*
+(- Cleaned and analyzed claims data in Excel and SQL to find cost trends) Tj T*
+(- Built Tableau dashboards for the finance team and presented findings to managers) Tj T*
+(- Automated a monthly report with Python and pandas, saving four hours each month) Tj T*
+(Research Assistant, Economics Department, 2024 to 2026) Tj T*
+(- Ran regression analysis in R and wrote summaries of the results) Tj T*
+(SKILLS) Tj T*
+(SQL, Excel, Tableau, Python, pandas, R, statistics, data visualization) Tj T*
+(Clear written and spoken communication; comfortable presenting to non-technical audiences) Tj T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1282
+%%EOF

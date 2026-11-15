@@ -4,7 +4,9 @@ For each posting:
 1. Location (location.py): drop jobs that are only outside the US.
 2. Requirement lines (text.py): the source's own lines, else extracted from HTML.
    Drop jobs with none, since the Matcher could never score them.
-3. Level and education (level.py): drop jobs that aren't entry level.
+3. Level and education (level.py): drop jobs that aren't entry level. Degree,
+   graduation-date and availability lines set the education tag but are left
+   out of the lines the Matcher scores (education is a tag, not a score).
 Then remove duplicates: the same (source, source_id) twice, or the same title,
 company and locations under different IDs (a re-post), keeping the newest.
 
@@ -17,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
-from jobmatcher.level import classify_education, classify_level
+from jobmatcher.level import classify_education, classify_level, is_scored
 from jobmatcher.location import classify
 from jobmatcher.postings import RawPosting
 from jobmatcher.text import extract_requirement_lines, html_to_text, keep_meaningful, parse
@@ -75,6 +77,11 @@ def process_one(posting: RawPosting):
     if level == "excluded":
         return None, "not_entry_level"
 
+    # Degree, graduation and availability lines feed the education tag but not the score.
+    scored_lines = [line for line in lines if is_scored(line)]
+    if not scored_lines:
+        return None, "no_requirement_lines"
+
     return ProcessedJob(
         source=posting.source,
         source_id=posting.source_id,
@@ -89,7 +96,7 @@ def process_one(posting: RawPosting):
         internship=internship,
         min_years=min_years,
         education=classify_education(lines),
-        requirement_lines=lines,
+        requirement_lines=scored_lines,
         extraction=extraction,
         posted_at=posting.posted_at,
     ), None

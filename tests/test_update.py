@@ -25,6 +25,17 @@ def test_given_postings_flow_into_the_store(tmp_path):
     assert report.new_lines == 1
 
 
+def test_a_stored_job_the_rules_now_reject_is_removed_at_once(tmp_path):
+    store = JobStore(tmp_path / "jobs.db")
+    update.run(store, FakeEmbedder(), postings=[raw("1"), raw("2", title="Junior Analyst II")], now=NOW)
+    assert store.count_jobs() == 2
+    # Next day job 2 is still on its board but now reads as senior: it goes now, not in 3 days.
+    report = update.run(store, FakeEmbedder(), postings=[raw("1"), raw("2", title="Senior Analyst")],
+                        now=NOW + timedelta(days=1))
+    assert store.count_jobs() == 1
+    assert report.removed == 1
+
+
 def test_jobs_from_a_failed_company_survive_until_the_clean_up(tmp_path, monkeypatch):
     store = JobStore(tmp_path / "jobs.db")
     companies = [Company("greenhouse", "up", "Up"), Company("greenhouse", "down", "Down")]

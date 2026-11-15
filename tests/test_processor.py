@@ -27,9 +27,25 @@ def test_a_good_posting_becomes_a_processed_job():
     assert job.states == ["IL"]
     assert job.remote is False
     assert job.level == "entry"
-    assert job.education == "preferred"
-    assert job.requirement_lines == ["Experience with SQL and Python", "Bachelor's degree preferred"]
+    assert job.education == "preferred"  # from the degree line...
+    assert job.requirement_lines == ["Experience with SQL and Python"]  # ...which isn't scored
     assert job.extraction == "heading"
+
+
+def test_education_and_availability_lines_are_not_scored():
+    html = ("<p><strong>Requirements</strong></p><ul>"
+            "<li>Currently pursuing a degree in statistics or economics</li>"
+            "<li>Available during Summer 2027 for a 12 week internship</li>"
+            "<li>High School Diploma or GED Equivalent</li>"
+            "<li>Experience building dashboards in Tableau</li></ul>")
+    job, _ = process_one(raw(description_html=html))
+    assert job.requirement_lines == ["Experience building dashboards in Tableau"]
+    assert job.education == "required"
+
+
+def test_a_job_with_only_education_lines_is_dropped():
+    html = "<p><strong>Requirements</strong></p><ul><li>Bachelor's degree in any field</li></ul>"
+    assert process_one(raw(description_html=html)) == (None, "no_requirement_lines")
 
 
 def test_lines_from_the_source_are_used_first():

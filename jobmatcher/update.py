@@ -67,7 +67,10 @@ def run(store, embedder, postings=None, companies=None, now=None):
     log.info("Processed: %s", processing.summary())
 
     new_lines = store.save_jobs(processing.jobs, embedder, now=now)
-    removed = store.cleanup(now=now)
+    # A job collected today but rejected (say, a rule now sees it's outside the US)
+    # goes at once, rather than lingering until the 3-day clean-up.
+    rejected = {posting.key for posting in postings} - {job.key for job in processing.jobs}
+    removed = store.remove_jobs(rejected) + store.cleanup(now=now)
     return UpdateReport(collected, processing.summary(), new_lines, removed, store.count_jobs(), time.time() - started)
 
 

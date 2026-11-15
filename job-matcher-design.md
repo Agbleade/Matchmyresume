@@ -136,6 +136,20 @@ Examples checked:
 | E | 5 | 3 | 60% | Strong | 1st |
 | F | 2 | 2 | 100% | Partial (capped) | 2nd |
 
+### Matching findings from real searches (2026-11-15)
+
+These came from running three fictional sample resumes (`data/samples/`: CS new grad, retail associate, data analyst) against 2,515 real jobs.
+
+| Finding | Evidence | What was done |
+| --- | --- | --- |
+| **Threshold stays at 0.5.** | Real similarities are lower than our lesson's made-up ones: JS↔"Built websites with JS" 0.67, SQL↔"Python and SQL" 0.62. But false matches such as "Research Assistant"↔"pursuing a PhD" sit at 0.40–0.53, so lowering the threshold would let them through. | Kept 0.5 (`THRESHOLD` in `matcher.py`). |
+| **Single skills miss long multi-skill requirement lines.** | "Python" vs "Experience coding in Python or SQL, R; …pandas" scored 0.45 (missed). The whole skills line scored 0.69. | The Resume Reader keeps each skill **and** the whole skills line. The Matcher uses each requirement's best line. |
+| **The model matches topic, not whether a requirement is met.** | "High school diploma" "covered" "graduate with a Master's or PhD" (0.52), and an internship line "covered" "Available during Summer 2027" (0.58). | Degree, enrollment, graduation-date and availability lines feed the **education tag only** and don't count in the score. This follows Part 1: education is a tag, not a ranking factor. |
+| **The same job posted in many towns filled the results.** | The retail resume's top 6 were one Gopuff job in 6 California towns. | The same company with the same requirement lines is shown once, with "+N other locations". |
+| **Rule fixes waited 3 days to apply.** | A UK job stayed in the store after the location rule learned "Wales". | A job collected today but rejected by the Processor is removed from the store at once. |
+
+**Still open for tuning:** a job with only 2 scored lines and 1 covered gets "Partial 50%" on thin evidence (for example, "Systems PhD – Software Engineer" for the retail resume). Revisit, for example by requiring at least 2 covered lines for Partial, if it shows up often.
+
 ## Before building
 
 - Build a starting company list of Greenhouse and Lever board tokens.

@@ -139,6 +139,16 @@ class JobStore:
             "SELECT id FROM jobs WHERE source = ? AND source_id = ?", (job.source, job.source_id)
         ).fetchone()[0]
 
+    def remove_jobs(self, keys):
+        """Delete these (source, source_id) jobs, e.g. ones the Processor now rejects."""
+        with self.db:
+            removed = sum(
+                self.db.execute("DELETE FROM jobs WHERE source = ? AND source_id = ?", key).rowcount
+                for key in keys
+            )
+            self.db.execute("DELETE FROM lines WHERE id NOT IN (SELECT line_id FROM job_lines)")
+        return removed
+
     def cleanup(self, now=None):
         """Delete jobs not seen for NOT_SEEN_DAYS, then lines no job uses any more."""
         now = now or utcnow()

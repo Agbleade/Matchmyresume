@@ -73,6 +73,24 @@ DEGREE_PREFERRED = re.compile(
 )
 
 
+# Requirement lines that don't count in the match score (design, Part 1: education
+# is shown as a tag and doesn't change ranking). The model measures topic, not
+# whether a requirement is met: in real searches "High school diploma" "covered"
+# "graduate with a Master's or PhD" (0.52), and an internship line "covered"
+# "Available during Summer 2027" (0.58). These lines still feed the education tag.
+NOT_SCORED = re.compile(
+    DEGREE.pattern + r"|"
+    r"(?i:graduat|currently (?:enrolled|pursuing)|enrolled in|pursuing an? (?:degree|bachelor|master|undergraduate)|"
+    r"available (?:to start|during|for|to work)|start date|\b(?:summer|fall|spring|winter|autumn) 20\d\d\b|"
+    r"authori[sz]ed to work|work authori[sz]ation|sponsorship|relocat)"
+)
+
+
+def is_scored(line):
+    """False for degree, enrollment, graduation-date and availability lines."""
+    return not NOT_SCORED.search(line)
+
+
 def min_years_required(texts):
     """The smallest years-of-experience number in the texts, or None if none is asked for."""
     found = []
