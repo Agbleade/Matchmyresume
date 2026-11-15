@@ -64,6 +64,13 @@ def test_bad_resume_is_reported_before_any_matching(service):
         service.search(b"not a pdf")
 
 
+def test_warm_up_loads_the_model_and_jobs(service):
+    fill(service, [job("a", ["Wrote SQL queries in PostgreSQL to speed up weekly reports for the finance team"])])
+    service.warm_up()
+    assert service.embedder.calls[-1] == ["warm up"]
+    assert len(service._jobs) == 1
+
+
 def test_empty_store(service):
     with pytest.raises(NoJobsError):
         service.search(RESUME)

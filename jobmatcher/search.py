@@ -55,6 +55,11 @@ class SearchService:
         finally:
             store.close()
 
+    def warm_up(self):
+        """Load the model and the stored jobs now, so the first search isn't the slow one."""
+        self.embedder.encode(["warm up"])
+        self._load()
+
     def search(self, pdf_bytes, state=None, top_n=TOP_N):
         """Raises ResumeError (bad resume) or NoJobsError (nothing collected yet)."""
         lines = read_resume(pdf_bytes)  # checks the file before any other work

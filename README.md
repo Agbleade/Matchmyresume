@@ -1,0 +1,121 @@
+# MatchMyResume
+
+Matches your resume to **entry-level US jobs** by meaning, not keywords, and shows **which requirements you meet**.
+
+Upload a PDF resume. You get your top 20 matches, each labelled **Strong**, **Partial** or **Low**, with "you meet 3 of 4 requirements" and an explanation of which line in your resume covered each requirement. Everything runs on your own computer: **your resume is never saved or sent anywhere**.
+
+This started as a hand-drawn design for CS325 (Project 1A) and was then built and tested against real job postings. The full design, including every decision made during the build and why, is in [job-matcher-design.md](job-matcher-design.md).
+
+## How it works
+
+The system has two halves that never run at the same time:
+
+```
+DAILY UPDATE (6 AM, nobody waiting)                       SEARCH (seconds, while you wait)
+
+ company list ──► Job Collector ──► Job Processor           your PDF ──► Resume Reader
+ (63 companies)    Greenhouse &      US only, entry level,                 lines, contact details removed
+                   Lever adapters    requirement lines, tags                   │
+                                          │                                    ▼
+                                          ▼                    embedding model (the same one)
+                                     Job Store (SQLite) ◄──────────────────────┤
+                                     jobs + one embedding                      ▼
+                                     per unique requirement ──────────────► Matcher ──► top 20 + reasons
+```
+
+1. **Job Collector** (`jobmatcher/collector.py`, `jobmatcher/sources/`) fetches every company's public job board (Greenhouse and Lever, no key needed) and turns each job into one common `RawPosting` format.
+2. **Job Processor** (`jobmatcher/processor.py`, `text.py`, `location.py`, `level.py`) works through each posting:
+   - keeps US jobs;
+   - extracts the requirement bullets;
+   - drops senior roles and jobs asking for 3+ years of experience;
+   - tags remote work, "level not stated", internships, and degree required or preferred;
+   - removes duplicates.
+3. **Job Store** (`jobmatcher/store.py`, `embedder.py`) saves jobs in SQLite. Each requirement line is turned into 384 numbers by the `all-MiniLM-L6-v2` model, which places it on a "map of meaning", once per unique line.
+4. **Resume Reader** (`jobmatcher/resume.py`) reads the PDF, rejects scans with a clear message, removes contact details, and splits the text into lines.
+5. **Matcher** (`jobmatcher/matcher.py`) scores each job:
+   - a requirement is covered when a resume line is close enough in meaning (similarity of 0.5 or more);
+   - score = covered ÷ total;
+   - Strong needs 60% or more *and* at least 3 requirements;
+   - results are sorted by label, then score, then how close the matches were;
+   - the same job posted in many towns is shown once.
+6. **User Interface** (`app.py`) is a local Streamlit page.
+
+## Setup (Windows)
+
+You need Python 3.11 or newer. The first setup downloads about 1 GB (PyTorch and the model).
+
+```powershell
+git clone https://github.com/Agbleade/Matchmyresume.git
+cd Matchmyresume
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## Use it
+
+**1. Collect jobs** (about 5 minutes the first time; later runs only embed new lines):
+
+```powershell
+.venv\Scripts\python.exe -m jobmatcher.update
+```
+
+**2. Start the app**, which opens in your browser:
+
+```powershell
+.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Upload your resume, or choose **Try a sample resume** to see results for one of the three fictional people in `data/samples/`.
+
+**3. Optional: update every morning.** This registers a Windows scheduled task, so run it only if you want one:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_update.ps1
+```
+
+## Tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+```
+
+There are about 250 tests. They use a fake internet and a fake embedding model, so they run in a few seconds with no network.
+
+## Useful scripts
+
+| Script | What it does |
+| --- | --- |
+| `scripts/find_companies.py name …` | Checks whether a company has a Greenhouse or Lever board, and counts its US and likely entry-level jobs |
+| `scripts/try_search.py resume.pdf --state IL` | Runs a search from the command line and shows the matched lines |
+| `scripts/cache_collection.py` | Collects once into `data/cache/` so you can develop without calling 63 job boards every time (then `python -m jobmatcher.update --from-cache`) |
+| `scripts/check_requirements.py` | Measures how requirement lines were found across all cached postings |
+| `scripts/make_samples.py` | Rebuilds the sample resume PDFs |
+
+## Data sources and their rules
+
+- **Greenhouse Job Board API:** the docs say "Job Board data is publicly available, so authentication is not required for any GET endpoints."
+- **Lever Postings API:** the docs say it is "designed to help you create a job site"; only submitting applications needs a key.
+- Each result links back to the original posting, where you apply.
+- **Not used:**
+  - The Muse API: shut down (it returned 404 in November 2026).
+  - Adzuna and Jooble: they only give description snippets, with no requirements to match on.
+  - USAJOBS: most federal jobs are open only to US citizens.
+  - Scraping LinkedIn, Indeed or Workday: against their terms, and fragile.
+
+## Privacy
+
+- The resume is read in memory, matched, and discarded. It is never written to disk or sent over the network.
+- Names, emails, phone numbers, links and addresses are removed before matching.
+- The model runs locally and loads without contacting the internet after the first download.
+- Streamlit's usage statistics are turned off (`.streamlit/config.toml`).
+- The only network traffic is the daily download of public job postings.
+
+## Known limitations
+
+- **Coverage is the company list.** There are 63 companies, mostly tech, plus retail, finance, healthcare and media. Employers on Workday and similar systems (many hospitals, banks and universities) aren't included.
+- **Similarity measures topic, not proof.** "2+ years of software engineering experience" can be "covered" by a resume line that is about software engineering. Read "Why this job?" before you apply.
+- **About 9% of postings** have no clear requirements section, so their lines come from other bullets or sentences, which is noisier.
+- **Text PDFs only, and English only.** Scanned resumes are detected and rejected with a message.
+- **Planned:**
+  - a work-authorization and visa-sponsorship tag, important for international students;
+  - letting users add their own companies.

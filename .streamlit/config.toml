@@ -1,0 +1,8 @@
+# Privacy (design, Part 10): Streamlit can send anonymous usage statistics.
+# Turned off so nothing leaves the laptop except the daily job requests.
+[browser]
+gatherUsageStats = false
+
+[server]
+# The Resume Reader rejects files over 5 MB; this stops bigger uploads earlier.
+maxUploadSize = 5

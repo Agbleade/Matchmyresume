@@ -1,6 +1,6 @@
 # Job Matcher: Design Notes for Building
 
-The design from CS325 Project 1A (submitted 2026-10-16), kept so we can build it.
+The design from CS325 Project 1A (submitted 2026-10-16), kept so we can build it. It has been updated with every decision made during the build (2026-11-10 to 2026-11-15). The README covers setup and use.
 
 ## What it does
 
@@ -150,11 +150,25 @@ These came from running three fictional sample resumes (`data/samples/`: CS new 
 
 **Still open for tuning:** a job with only 2 scored lines and 1 covered gets "Partial 50%" on thin evidence (for example, "Systems PhD – Software Engineer" for the retail resume). Revisit, for example by requiring at least 2 covered lines for Partial, if it shows up often.
 
-## Before building
+## Build status (2026-11-15): all six modules built and working
 
-- Build a starting company list of Greenhouse and Lever board tokens.
-- Decide how many years of required experience still count as entry level. Live postings say "1+ years", "4+ years", and "At least three years".
-- Collect a small set of test resumes and check the rankings by hand to tune the thresholds.
+| Module | Code | Checked against real data |
+| --- | --- | --- |
+| 1. Job Collector | `collector.py`, `sources/` | 63 companies, 11,097 postings, 0 failed (live run, 77 s) |
+| 2. Job Processor | `processor.py`, `text.py`, `location.py`, `level.py` | 2,515 jobs kept |
+| 3. Job Store | `store.py`, `embedder.py` | Live daily update about 3.7 minutes; only 167 new lines needed the model |
+| 4. Resume Reader | `resume.py` | 3 sample resumes; contact details removed |
+| 5. Matcher | `matcher.py`, `search.py` | Under 4 s per search, which meets the Part 2 goal of 5 s |
+| 6. User Interface | `app.py` | Tested in the browser, with and without the state filter |
+
+The tests are listed in the README.
+
+**For the user to review:** the build-time decisions are in the two tables above. They are the 3-year experience cut-off, dropping the 60-day rule, keeping the threshold at 0.5, education lines not scored, and grouping repeated postings. Each one is a single named setting or rule.
+
+**Before building (done):**
+- ~~Company list~~: 63 companies, in `data/companies.csv`.
+- ~~Experience cut-off~~: 3+ years excludes, and it is open for the user to change.
+- ~~Test resumes~~: 3 fictional samples, in `data/samples/`.
 
 ## Later
 
