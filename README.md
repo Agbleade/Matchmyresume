@@ -2,9 +2,18 @@
 
 Matches your resume to **entry-level US jobs** by meaning, not keywords, and shows **which requirements you meet**.
 
-Upload a PDF resume. You get your top 20 matches, each labelled **Strong**, **Partial** or **Low**, with "you meet 3 of 4 requirements" and an explanation of which line in your resume covered each requirement. Everything runs on your own computer: **your resume is never saved or sent anywhere**.
+Upload a PDF resume. You get your top 5 matches (up to 20 if you ask), each labelled **Strong**, **Partial** or **Low**, with "you meet 3 of 4 requirements" and an explanation of which line in your resume covered each requirement. Everything runs on your own computer: **your resume is never saved or sent anywhere**.
 
-This started as a hand-drawn design for CS325 (Project 1A) and was then built and tested against real job postings. The full design, including every decision made during the build and why, is in [job-matcher-design.md](job-matcher-design.md).
+This started as a hand-drawn design for CS325 (Project 1A) and was then built for Project 1B and tested against real job postings.
+
+| Document | What's in it |
+| --- | --- |
+| [CHANGELOG.md](CHANGELOG.md) | Every difference from the 1A design, and why |
+| [docs/architecture.md](docs/architecture.md) | Updated Level 1, 2 and 3 diagrams |
+| [docs/sample-run.png](docs/sample-run.png) | Top 5 results for the sample CS resume |
+| [job-matcher-design.md](job-matcher-design.md) | The full design with the evidence behind each decision |
+
+![Sample run: top 5 matches for the sample CS new-grad resume](docs/sample-run.png)
 
 ## How it works
 
@@ -20,7 +29,7 @@ DAILY UPDATE (6 AM, nobody waiting)                       SEARCH (seconds, while
                                           ▼                    embedding model (the same one)
                                      Job Store (SQLite) ◄──────────────────────┤
                                      jobs + one embedding                      ▼
-                                     per unique requirement ──────────────► Matcher ──► top 20 + reasons
+                                     per unique requirement ──────────────► Matcher ──► top 5 + reasons
 ```
 
 1. **Job Collector** (`jobmatcher/collector.py`, `jobmatcher/sources/`) fetches every company's public job board (Greenhouse and Lever, no key needed) and turns each job into one common `RawPosting` format.

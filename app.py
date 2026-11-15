@@ -12,6 +12,7 @@ import streamlit as st
 from jobmatcher import update
 from jobmatcher.embedder import Embedder
 from jobmatcher.location import STATES
+from jobmatcher.matcher import TOP_N
 from jobmatcher.resume import ResumeError
 from jobmatcher.search import NoJobsError, SearchService
 from jobmatcher.store import JobStore
@@ -120,10 +121,12 @@ def main():
         format_func=lambda code: code if code == ANYWHERE else f"{state_names[code]} (+ remote jobs)",
     )
 
+    how_many = st.select_slider("How many results?", options=[5, 10, 20], value=TOP_N)
+
     if st.button("Find my matches", type="primary", disabled=pdf_bytes is None):
         with st.spinner("Reading your resume and comparing it with every job…"):
             try:
-                result = service.search(pdf_bytes, state=None if state == ANYWHERE else state)
+                result = service.search(pdf_bytes, state=None if state == ANYWHERE else state, top_n=how_many)
             except ResumeError as error:
                 st.error(str(error))
                 return

@@ -27,7 +27,7 @@ THRESHOLD = 0.5  # starting value from the design; see the tuning note in the de
 STRONG_AT = 0.60
 PARTIAL_AT = 0.40
 MIN_LINES_FOR_STRONG = 3
-TOP_N = 20
+TOP_N = 5  # Project 1B asks for the top 5 (1A said 20); the app lets the user show up to 20
 LABEL_RANK = {"Strong": 3, "Partial": 2, "Low": 1}
 
 
