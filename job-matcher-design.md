@@ -70,6 +70,19 @@ Both live tests on 2026-11-10 worked: Airbnb's board on Greenhouse returned 201 
   - Same source and source_id: update the stored job.
   - Same title, company and location: keep the newest.
 
+### Processor decisions made during the build (2026-11-15), for the user to review
+
+| Decision | Rule | Where |
+| --- | --- | --- |
+| **Experience cut-off** (left open by the user, so I used my lean) | Requiring 3+ years excludes a job; 0–2 years counts as entry. The smallest number in the posting counts ("2+ required, 5+ preferred" means 2). Years phrases count only near "experience", and not "of age" or "older". | `MAX_ENTRY_YEARS` in `jobmatcher/level.py` |
+| Strong entry titles | "Associate Product Manager", "Assistant Store Manager", "New Grad", "Intern" and "Junior" are entry level even though they contain "Manager" or "Lead". | `level.py` |
+| Level numbers | Level III and up is excluded. Level II stays "not stated". | `level.py` |
+| Internships | Kept and flagged `internship`, because students are among the users. | `level.py` |
+| Education words | Degree abbreviations count only in degree-like forms (so "MS Excel" doesn't count). Certifications don't count as education. A driver's or professional licence counts as "required". | `level.py` |
+| Location | A job is US if any of its locations is in the US. "Hybrid", "Remote" and "N/A" alone are "unknown": kept, but shown only when the location filter is off. | `jobmatcher/location.py` |
+
+First full run, on 11,098 postings: **2,526 jobs kept** (1,522 entry and 1,004 level not stated). Dropped: 5,370 not entry level, 3,180 outside the US and 22 reposts. Processing takes about 57 seconds.
+
 ## Data (SQLite)
 
 - **jobs:** id, title, company, location, remote, level_stated, education_tag, link, posted_date, last_seen

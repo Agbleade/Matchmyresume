@@ -34,6 +34,9 @@ NOT_REQUIREMENT_HEADING = re.compile(
     re.IGNORECASE,
 )
 
+# lxml is a fast C parser; parsing was 70% of processing time with Python's own.
+PARSER = "lxml"
+
 HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6", "p", "strong", "b", "div")
 MAX_HEADING_LENGTH = 100  # longer text before a list is a paragraph, not a heading
 MIN_WORDS = 3  # shorter lines carry too little meaning to match (design: drop under 3 words)
@@ -53,13 +56,19 @@ def clean(text):
     return re.sub(r"\s+", " ", text or "").strip()
 
 
-def html_to_text(html):
-    return clean(BeautifulSoup(html or "", "html.parser").get_text(" "))
+def parse(html):
+    """Parse once and pass the result around: building the tree is the slow part."""
+    return BeautifulSoup(html or "", PARSER)
 
 
-def extract_requirement_lines(html):
+def html_to_text(html_or_soup):
+    soup = html_or_soup if isinstance(html_or_soup, BeautifulSoup) else parse(html_or_soup)
+    return clean(soup.get_text(" "))
+
+
+def extract_requirement_lines(html_or_soup):
     """Return (lines, method) where method is "heading", "bullets", "sentences" or "none"."""
-    soup = BeautifulSoup(html or "", "html.parser")
+    soup = html_or_soup if isinstance(html_or_soup, BeautifulSoup) else parse(html_or_soup)
     under_requirements, under_unknown = [], []
 
     for bullet_list in soup.find_all(["ul", "ol"]):
