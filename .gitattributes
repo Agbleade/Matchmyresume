@@ -1,0 +1,5 @@
+# PDFs must never have their line endings converted: a PDF records the exact
+# byte position of each part, so changing LF to CRLF corrupts it. The sample
+# resumes are plain ASCII, so Git would otherwise treat them as text.
+*.pdf binary
+*.db binary
