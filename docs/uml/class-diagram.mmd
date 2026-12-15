@@ -1,0 +1,179 @@
+---
+title: MatchMyResume - UML Class Diagram (Project 2, after the SOLID refactor)
+---
+classDiagram
+    direction TB
+
+    class EmbeddingModel {
+        <<interface>>
+        +encode(texts) ndarray
+    }
+    class ResumeReader {
+        <<interface>>
+        +read(data: bytes) list~str~
+    }
+    class JobReader {
+        <<interface>>
+        +last_collected() datetime
+        +count_jobs() int
+        +load_for_matching() tuple
+        +close()
+    }
+    class JobWriter {
+        <<interface>>
+        +save_jobs(jobs, embedder, now) int
+        +remove_jobs(keys) int
+        +cleanup(now) int
+        +count_jobs() int
+    }
+    class JobSource {
+        <<interface>>
+        +name: str
+        +fetch(company: Company) list~RawPosting~
+    }
+
+    class SentenceTransformerEmbedder {
+        +model_name: str
+        -_model: SentenceTransformer
+        +encode(texts) ndarray
+        -_load()
+    }
+    class PdfResumeReader {
+        +read(data: bytes) list~str~
+    }
+    class JobStore {
+        +path: Path
+        +db: sqlite3.Connection
+        +save_jobs(jobs, embedder, now) int
+        +remove_jobs(keys) int
+        +cleanup(now) int
+        +last_collected() datetime
+        +count_jobs() int
+        +load_for_matching() tuple
+        +close()
+    }
+    class GreenhouseSource {
+        +name = "greenhouse"
+        +session
+        +fetch(company) list~RawPosting~
+    }
+    class LeverSource {
+        +name = "lever"
+        +session
+        +fetch(company) list~RawPosting~
+    }
+
+    class SearchService {
+        +open_jobs: Callable~JobReader~
+        +embedder: EmbeddingModel
+        +resume_reader: ResumeReader
+        -_jobs: list
+        -_vectors: ndarray
+        +status() tuple
+        +warm_up()
+        +search(pdf_bytes, state, top_n) SearchResult
+        -_load()
+    }
+    class SearchResult {
+        +matches: list~Match~
+        +resume_lines: list~str~
+        +jobs_searched: int
+    }
+    class Match {
+        +job: dict
+        +covered: int
+        +total: int
+        +label: str
+        +average_similarity: float
+        +covered_lines: list
+        +missing_lines: list
+        +score() float
+    }
+    class Matcher {
+        <<module>>
+        +match(resume_lines, resume_vectors, jobs, job_vectors, state, top_n) list~Match~
+        +passes_location(job, state) bool
+        +group_same_job(matches) list~Match~
+    }
+    class Wiring {
+        <<module: composition root>>
+        +build_search_service(store_path, embedder) SearchService
+    }
+    class StreamlitApp {
+        <<module: app.py>>
+        +get_service() SearchService
+        +main()
+    }
+
+    class Update {
+        <<module: update.py>>
+        +run(store: JobWriter, embedder: EmbeddingModel, postings, companies, now, sources) UpdateReport
+    }
+    class Collector {
+        <<module: collector.py>>
+        +DEFAULT_SOURCES: tuple~JobSource~
+        +load_companies(path, sources) list~Company~
+        +collect(companies, sources) CollectionReport
+    }
+    class Processor {
+        <<module: processor.py>>
+        +process(postings) ProcessingReport
+    }
+    class Company {
+        +source: str
+        +token: str
+        +name: str
+        +industry: str
+    }
+    class RawPosting {
+        +source: str
+        +source_id: str
+        +title: str
+        +company: str
+        +url: str
+        +description_html: str
+        +locations: list
+        +requirement_lines: list
+    }
+    class CollectionReport {
+        +postings: list~RawPosting~
+        +counts: dict
+        +failed: dict
+        +summary() str
+    }
+
+    %% Realization: concrete classes implement the interfaces
+    EmbeddingModel <|.. SentenceTransformerEmbedder
+    ResumeReader <|.. PdfResumeReader
+    JobReader <|.. JobStore
+    JobWriter <|.. JobStore
+    JobSource <|.. GreenhouseSource
+    JobSource <|.. LeverSource
+
+    %% High-level code depends on the interfaces (Dependency Inversion)
+    SearchService --> "1" EmbeddingModel : embedder
+    SearchService --> "1" ResumeReader : resume_reader
+    SearchService ..> JobReader : opens via open_jobs()
+    SearchService ..> Matcher : uses
+    SearchService ..> SearchResult : creates
+    SearchResult *-- "0..*" Match
+    Matcher ..> Match : creates
+
+    Update ..> JobWriter : saves through
+    Update ..> EmbeddingModel : embeds with
+    Update ..> Collector : collect()
+    Update ..> Processor : process()
+    Collector --> "1..*" JobSource : sources
+    Collector ..> CollectionReport : creates
+    CollectionReport o-- "0..*" RawPosting
+    JobSource ..> RawPosting : creates
+    JobSource ..> Company : reads
+
+    %% Composition root picks the concrete classes
+    Wiring ..> SearchService : builds
+    Wiring ..> SentenceTransformerEmbedder : creates
+    Wiring ..> JobStore : creates
+    Wiring ..> PdfResumeReader : creates
+    StreamlitApp ..> Wiring : build_search_service()
+    StreamlitApp --> SearchService : search()
+    StreamlitApp ..> Update : Refresh jobs

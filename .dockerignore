@@ -1,0 +1,14 @@
+# Keep the image small and free of local-only or private files.
+.git
+.github
+.venv
+.claude
+.pytest_cache
+**/__pycache__
+logs
+data/cache
+data/*.bin
+docs
+INTERVIEW_GUIDE.md
+*.md
+!README.md

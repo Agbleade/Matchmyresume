@@ -1,0 +1,45 @@
+---
+title: MatchMyResume - UML Sequence Diagram (one search, from upload to top 5)
+---
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as app.py (Streamlit UI)
+    participant SS as :SearchService
+    participant RR as :PdfResumeReader<br/>(ResumeReader)
+    participant JS as :JobStore<br/>(JobReader, SQLite)
+    participant EM as :SentenceTransformerEmbedder<br/>(EmbeddingModel)
+    participant M as matcher
+
+    User->>UI: upload resume PDF, pick state, click "Find my matches"
+    UI->>SS: search(pdf_bytes, state, top_n=5)
+    SS->>RR: read(pdf_bytes)
+    alt not a PDF / encrypted / no text
+        RR-->>SS: raise ResumeError
+        SS-->>UI: ResumeError
+        UI-->>User: show error message
+    else readable
+        RR-->>SS: resume_lines (contact details removed)
+    end
+    SS->>JS: open_jobs() creates a JobStore
+    SS->>JS: last_collected()
+    JS-->>SS: collected time
+    opt first search, or the daily update changed the jobs
+        SS->>JS: load_for_matching()
+        JS-->>SS: jobs (with line_rows), job_vectors (N x 384)
+    end
+    SS->>JS: close()
+    alt no jobs stored
+        SS-->>UI: raise NoJobsError
+        UI-->>User: "No jobs have been collected yet"
+    end
+    SS->>EM: encode(resume_lines)
+    EM-->>SS: resume_vectors (R x 384, unit length)
+    SS->>M: match(resume_lines, resume_vectors, jobs, job_vectors, state, top_n)
+    M->>M: passes_location(job, state) for each job
+    M->>M: similarities = job_vectors @ resume_vectors.T
+    M->>M: covered if best similarity >= 0.5, label Strong / Partial / Low
+    M->>M: sort, group_same_job(), keep top_n
+    M-->>SS: list of Match
+    SS-->>UI: SearchResult(matches, resume_lines, jobs_searched)
+    UI-->>User: top 5 jobs with label, "you meet X of Y" and "Why this job?"

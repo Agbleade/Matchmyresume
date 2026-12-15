@@ -46,3 +46,16 @@ These parts of the 1A design were built as planned:
 - **Thin "Partial" matches:** a job with 2 requirements and 1 covered shows as "Partial 50%". Possible fix: require at least 2 covered lines for Partial.
 - **Work-authorization tag** ("no visa sponsorship", "US citizens only"): planned, and important for international students.
 - **Users adding their own companies:** planned.
+
+## Project 2 (2026-12-14): refactor for quality
+
+No behaviour changed: the same jobs, scores and top 5. What changed is the structure. See [REFACTORING.md](REFACTORING.md) for the before-and-after code.
+
+| # | Before (Project 1) | After (Project 2) | Principle |
+| --- | --- | --- | --- |
+| P2-1 | `SearchService` created a SQLite `JobStore`, the MiniLM `Embedder` and the pypdf reader itself | It receives a `JobReader` factory, an `EmbeddingModel` and a `ResumeReader`; `jobmatcher/wiring.py` chooses the real ones | Dependency Inversion |
+| P2-2 | `collector.py` had a hard-coded dict of lambdas; `postings.py` had a fixed list of source names | Each board is a `JobSource` subclass; `collect()` works with any of them | Open/Closed |
+| P2-3 | One `JobStore` class with read and write methods, used everywhere | `JobReader` for the search, `JobWriter` for the daily update; `JobStore` implements both | Interface Segregation |
+| P2-4 | Tests used fakes informally | `tests/mocks.py` with mock implementations of every interface; 32 new tests (279 in total) | Liskov Substitution, testability |
+| P2-5 | Unpinned `requirements.txt`; no container; tests run by hand | Pinned versions, a `Dockerfile` (CPU PyTorch, model downloaded at build time), and GitHub Actions running the tests on every push | n/a |
+| P2-6 | Diagrams in `docs/architecture.md` only | UML class and sequence diagrams in `docs/uml/` (Mermaid source, PNG and SVG) | n/a |
