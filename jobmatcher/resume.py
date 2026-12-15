@@ -21,6 +21,8 @@ import re
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from jobmatcher.interfaces import ResumeReader
+
 MAX_BYTES = 5 * 1024 * 1024
 MIN_WORDS = 50
 
@@ -146,3 +148,10 @@ def split_skill_list(line, in_skills_section=False):
     if len(items) >= 3 and all(item and len(item.split()) <= 4 for item in items):
         return items + [body.strip()]
     return [line]
+
+
+class PdfResumeReader(ResumeReader):
+    """ResumeReader for PDF files (the only format the app accepts)."""
+
+    def read(self, data: bytes) -> list[str]:
+        return read_resume(data)

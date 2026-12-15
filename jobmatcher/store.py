@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from jobmatcher.embedder import DIMENSIONS
+from jobmatcher.interfaces import JobReader, JobWriter
 
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / "data" / "jobs.db"
 NOT_SEEN_DAYS = 3
@@ -71,7 +72,9 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
-class JobStore:
+class JobStore(JobReader, JobWriter):
+    """SQLite implementation of both storage interfaces."""
+
     def __init__(self, path=DEFAULT_PATH):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)

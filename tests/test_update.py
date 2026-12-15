@@ -6,6 +6,7 @@ from jobmatcher.postings import RawPosting
 from jobmatcher.store import JobStore
 from jobmatcher.sources.http import SourceError
 from tests.fake_embedder import FakeEmbedder
+from tests.mocks import MockJobSource
 
 NOW = datetime(2026, 11, 15, 6, 0, tzinfo=timezone.utc)
 HTML = "<p><strong>Requirements</strong></p><ul><li>Experience with SQL and Python</li></ul>"
@@ -36,7 +37,7 @@ def test_a_stored_job_the_rules_now_reject_is_removed_at_once(tmp_path):
     assert report.removed == 1
 
 
-def test_jobs_from_a_failed_company_survive_until_the_clean_up(tmp_path, monkeypatch):
+def test_jobs_from_a_failed_company_survive_until_the_clean_up(tmp_path):
     store = JobStore(tmp_path / "jobs.db")
     companies = [Company("greenhouse", "up", "Up"), Company("greenhouse", "down", "Down")]
 
@@ -51,14 +52,14 @@ def test_jobs_from_a_failed_company_survive_until_the_clean_up(tmp_path, monkeyp
             raise SourceError("HTTP 503 after 4 attempts", 503)
         return one_job(company)
 
-    monkeypatch.setitem(update.collect.__globals__["ADAPTERS"], "greenhouse", adapter_all_up)
-    update.run(store, FakeEmbedder(), companies=companies, now=NOW)
+    update.run(store, FakeEmbedder(), companies=companies, now=NOW, sources=[MockJobSource("greenhouse", adapter_all_up)])
     assert store.count_jobs() == 2
 
-    monkeypatch.setitem(update.collect.__globals__["ADAPTERS"], "greenhouse", adapter_down_fails)
-    report = update.run(store, FakeEmbedder(), companies=companies, now=NOW + timedelta(days=1))
+    report = update.run(store, FakeEmbedder(), companies=companies, now=NOW + timedelta(days=1),
+                        sources=[MockJobSource("greenhouse", adapter_down_fails)])
     assert "1 failed" in report.collected
     assert store.count_jobs() == 2  # Down's job keeps yesterday's copy
 
-    update.run(store, FakeEmbedder(), companies=companies, now=NOW + timedelta(days=4))
+    update.run(store, FakeEmbedder(), companies=companies, now=NOW + timedelta(days=4),
+               sources=[MockJobSource("greenhouse", adapter_down_fails)])  # Down is still failing
     assert store.count_jobs() == 1  # not seen for 3+ days: removed

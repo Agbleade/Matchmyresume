@@ -21,8 +21,9 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from jobmatcher.collector import collect, load_companies
-from jobmatcher.embedder import Embedder
+from jobmatcher.collector import DEFAULT_SOURCES, collect, load_companies
+from jobmatcher.embedder import SentenceTransformerEmbedder
+from jobmatcher.interfaces import EmbeddingModel, JobWriter
 from jobmatcher.postings import RawPosting
 from jobmatcher.processor import process
 from jobmatcher.store import JobStore, utcnow
@@ -52,12 +53,15 @@ class UpdateReport:
         )
 
 
-def run(store, embedder, postings=None, companies=None, now=None):
-    """One full update. Pass `postings` to skip collecting (tests, cached data)."""
+def run(store: JobWriter, embedder: EmbeddingModel, postings=None, companies=None, now=None, sources=DEFAULT_SOURCES):
+    """One full update. Pass `postings` to skip collecting (tests, cached data).
+
+    Depends only on the interfaces: any JobWriter, any EmbeddingModel, any JobSources.
+    """
     started = time.time()
     now = now or utcnow()
     if postings is None:
-        collection = collect(companies if companies is not None else load_companies())
+        collection = collect(companies if companies is not None else load_companies(sources=sources), sources)
         postings, collected = collection.postings, collection.summary()
     else:
         collected = f"{len(postings)} postings given (not collected live)"
@@ -91,7 +95,7 @@ def main(argv):
     postings = load_cache() if "--from-cache" in argv else None
     store = JobStore()
     try:
-        report = run(store, Embedder(), postings=postings)
+        report = run(store, SentenceTransformerEmbedder(), postings=postings)
     finally:
         store.close()
     print("\n" + report.summary())

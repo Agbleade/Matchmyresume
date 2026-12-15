@@ -10,9 +10,6 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Optional
 
-SOURCES = ("greenhouse", "lever")
-
-
 class InvalidPosting(ValueError):
     """Raised when an adapter tries to build a posting that is missing something required.
 
@@ -24,7 +21,7 @@ class InvalidPosting(ValueError):
 @dataclass
 class RawPosting:
     # Required: a posting without these can't be matched, shown, or deduplicated.
-    source: str  # which adapter produced it: "greenhouse" or "lever"
+    source: str  # which JobSource produced it, e.g. "greenhouse" or "lever"
     source_id: str  # the job's ID inside that source; (source, source_id) is unique
     title: str
     company: str
@@ -38,8 +35,10 @@ class RawPosting:
     posted_at: Optional[datetime] = None
 
     def __post_init__(self):
-        if self.source not in SOURCES:
-            raise InvalidPosting(f"unknown source {self.source!r}")
+        # Any source name is allowed (Open/Closed, Project 2): a new JobSource must
+        # not need an edit here. Project 1 checked against a fixed list.
+        if not isinstance(self.source, str) or not self.source.strip():
+            raise InvalidPosting("posting has no source")
 
         # Strip stray whitespace first, so "   " counts as missing.
         for name in ("source_id", "title", "company", "url", "description_html"):

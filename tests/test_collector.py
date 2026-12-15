@@ -1,4 +1,5 @@
 from jobmatcher.collector import Company, collect, load_companies
+from tests.mocks import MockJobSource
 from jobmatcher.postings import RawPosting
 from jobmatcher.sources.http import SourceError
 
@@ -43,11 +44,11 @@ def test_bad_and_repeated_rows_are_skipped(tmp_path, caplog):
 
 def test_postings_from_every_company_are_gathered():
     companies = [Company("greenhouse", "a", "A"), Company("lever", "b", "B")]
-    adapters = {
-        "greenhouse": lambda c: [posting(c, 1), posting(c, 2)],
-        "lever": lambda c: [posting(c, 1)],
-    }
-    report = collect(companies, adapters)
+    sources = [
+        MockJobSource("greenhouse", lambda c: [posting(c, 1), posting(c, 2)]),
+        MockJobSource("lever", lambda c: [posting(c, 1)]),
+    ]
+    report = collect(companies, sources)
     assert [p.source_id for p in report.postings] == ["a-1", "a-2", "b-1"]
     assert report.counts == {"greenhouse/a": 2, "lever/b": 1}
     assert report.failed == {}
@@ -63,7 +64,7 @@ def test_a_failing_company_is_recorded_and_the_rest_still_collected():
             raise KeyError("title")  # a bug or surprise in the data, not just the network
         return [posting(company, 1)]
 
-    report = collect(companies, {"greenhouse": adapter})
+    report = collect(companies, [MockJobSource("greenhouse", adapter)])
     assert [p.source_id for p in report.postings] == ["ok-1"]
     assert set(report.failed) == {"greenhouse/down", "greenhouse/broken"}
     assert "503" in report.failed["greenhouse/down"]
@@ -71,15 +72,15 @@ def test_a_failing_company_is_recorded_and_the_rest_still_collected():
 
 
 def test_zero_postings_is_not_a_failure():
-    report = collect([Company("lever", "quiet", "Quiet")], {"lever": lambda c: []})
+    report = collect([Company("lever", "quiet", "Quiet")], [MockJobSource("lever", lambda c: [])])
     assert report.counts == {"lever/quiet": 0}
     assert report.failed == {}
 
 
-def test_lever_adapter_gets_the_display_name(monkeypatch):
-    from jobmatcher import collector
+def test_lever_source_gets_the_display_name(monkeypatch):
+    from jobmatcher.sources import lever
 
     seen = {}
-    monkeypatch.setattr(collector.lever, "fetch_company", lambda token, company_name: seen.update(name=company_name) or [])
+    monkeypatch.setattr(lever, "fetch_company", lambda token, company_name, session, sleep: seen.update(name=company_name) or [])
     collect([Company("lever", "ro", "Ro Health")])
     assert seen == {"name": "Ro Health"}

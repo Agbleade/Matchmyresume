@@ -1,6 +1,6 @@
 """Job Collector main loop: company list in, RawPostings out.
 
-Reads the company list, hands each company to the adapter for its source, and
+Reads the company list, hands each company to the JobSource for its board, and
 gathers every RawPosting into one pile for the Processor. One failing company
 never stops the rest: it is recorded as failed and the loop carries on.
 
@@ -16,18 +16,18 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from jobmatcher.interfaces import JobSource
 from jobmatcher.postings import RawPosting
-from jobmatcher.sources import greenhouse, lever
+from jobmatcher.sources.greenhouse import GreenhouseSource
+from jobmatcher.sources.lever import LeverSource
 
 log = logging.getLogger(__name__)
 
 DEFAULT_COMPANIES = Path(__file__).resolve().parent.parent / "data" / "companies.csv"
 
-# One entry per source. Adding a source means adding an adapter and one line here.
-ADAPTERS = {
-    "greenhouse": lambda company: greenhouse.fetch_company(company.token),
-    "lever": lambda company: lever.fetch_company(company.token, company_name=company.name),
-}
+# The sources used when none are passed in. Adding a source (say Ashby) means
+# writing an AshbySource(JobSource) class and listing it; collect() never changes.
+DEFAULT_SOURCES: tuple[JobSource, ...] = (GreenhouseSource(), LeverSource())
 
 
 @dataclass(frozen=True)
@@ -52,14 +52,15 @@ class CollectionReport:
         return text
 
 
-def load_companies(path=DEFAULT_COMPANIES, sources=ADAPTERS):
+def load_companies(path=DEFAULT_COMPANIES, sources=DEFAULT_SOURCES):
     """Read the company list. Bad or repeated rows are logged and skipped, never fatal."""
+    known = {source.name for source in sources}
     companies, seen = [], set()
     with open(path, newline="", encoding="utf-8") as file:
         for line_number, row in enumerate(csv.DictReader(file), start=2):
             source = (row.get("source") or "").strip().lower()
             token = (row.get("token") or "").strip()
-            if source not in sources or not token:
+            if source not in known or not token:
                 log.warning("companies line %d skipped: need a known source and a token, got %r", line_number, row)
                 continue
             if (source, token) in seen:
@@ -71,13 +72,17 @@ def load_companies(path=DEFAULT_COMPANIES, sources=ADAPTERS):
     return companies
 
 
-def collect(companies, adapters=ADAPTERS):
-    """Run every company through its adapter and gather the postings."""
+def collect(companies, sources=DEFAULT_SOURCES):
+    """Run every company through its source and gather the postings.
+
+    Works with any JobSource subclass: it only calls source.fetch(company).
+    """
+    by_name = {source.name: source for source in sources}
     report = CollectionReport()
     for company in companies:
         label = f"{company.source}/{company.token}"
         try:
-            postings = adapters[company.source](company)
+            postings = by_name[company.source].fetch(company)
         except Exception as error:  # any failure is this company's alone; keep going
             log.warning("%s failed: %s", label, error)
             report.failed[label] = str(error) or type(error).__name__

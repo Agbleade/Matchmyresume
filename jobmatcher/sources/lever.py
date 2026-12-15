@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 
 from bs4 import BeautifulSoup
 
+from jobmatcher.interfaces import JobSource
 from jobmatcher.postings import InvalidPosting, RawPosting
 from jobmatcher.sources.http import SourceError, get_json
 from jobmatcher.text import is_requirement_heading
@@ -26,6 +27,19 @@ API_URL = "https://api.lever.co/v0/postings/{site}"
 
 # workplaceType -> remote. Hybrid jobs still need you near an office, so not remote.
 REMOTE = {"remote": True, "onsite": False, "hybrid": False}
+
+
+class LeverSource(JobSource):
+    """JobSource for companies whose careers page runs on Lever."""
+
+    name = "lever"
+
+    def __init__(self, session=None, sleep=None):
+        self.session, self.sleep = session, sleep
+
+    def fetch(self, company):
+        # Lever doesn't send a company name, so pass the one from our company list.
+        return fetch_company(company.token, company_name=company.name, session=self.session, sleep=self.sleep)
 
 
 def fetch_company(site, company_name=None, session=None, sleep=None):

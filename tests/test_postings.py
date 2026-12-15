@@ -44,9 +44,13 @@ def test_none_counts_as_missing():
         make(description_html=None)
 
 
-def test_unknown_source_is_rejected():
-    with pytest.raises(InvalidPosting, match="unknown source"):
-        make(source="themuse")
+def test_missing_source_is_rejected():
+    with pytest.raises(InvalidPosting, match="no source"):
+        make(source="  ")
+
+
+def test_a_new_source_name_is_accepted():  # Open/Closed: no fixed list of sources
+    assert make(source="ashby").source == "ashby"
 
 
 def test_round_trip_through_a_dict():

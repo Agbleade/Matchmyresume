@@ -10,9 +10,10 @@ import hashlib
 import numpy as np
 
 from jobmatcher.embedder import DIMENSIONS
+from jobmatcher.interfaces import EmbeddingModel
 
 
-class FakeEmbedder:
+class FakeEmbedder(EmbeddingModel):
     def __init__(self):
         self.calls = []  # every batch of texts it was asked to encode
 

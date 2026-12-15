@@ -5,15 +5,19 @@
 The User Interface calls SearchService.search(); everything stays in memory on
 this computer. Stored jobs are loaded once and reloaded only when the daily
 update has changed them.
+
+Project 2 (Dependency Inversion): SearchService no longer creates a SQLite
+JobStore or the MiniLM model itself. It is handed abstractions (JobReader,
+EmbeddingModel, ResumeReader) by jobmatcher/wiring.py, so the model or the
+database can be swapped, and tests can pass in mocks.
 """
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from typing import Callable
 
-from jobmatcher.embedder import Embedder
+from jobmatcher.interfaces import EmbeddingModel, JobReader, ResumeReader
 from jobmatcher.matcher import TOP_N, match, passes_location
-from jobmatcher.resume import read_resume
-from jobmatcher.store import DEFAULT_PATH, JobStore, utcnow
 
 STALE_AFTER = timedelta(days=1)
 
@@ -30,23 +34,27 @@ class SearchResult:
 
 
 class SearchService:
-    def __init__(self, store_path=DEFAULT_PATH, embedder=None):
-        self.store_path = store_path
-        self.embedder = embedder or Embedder()
+    def __init__(self, open_jobs: Callable[[], JobReader], embedder: EmbeddingModel, resume_reader: ResumeReader):
+        # open_jobs is a factory, not one open store: a SQLite connection can't be
+        # shared between Streamlit's threads, so each call opens its own.
+        self.open_jobs = open_jobs
+        self.embedder = embedder
+        self.resume_reader = resume_reader
         self._loaded_at = None
         self._jobs, self._vectors = [], None
 
     def status(self):
         """(number of jobs, when they were collected, whether that's over a day ago)."""
-        store = JobStore(self.store_path)
+        store = self.open_jobs()
         try:
             collected = store.last_collected()
-            return store.count_jobs(), collected, collected is None or utcnow() - collected > STALE_AFTER
+            stale = collected is None or datetime.now(timezone.utc) - collected > STALE_AFTER
+            return store.count_jobs(), collected, stale
         finally:
             store.close()
 
     def _load(self):
-        store = JobStore(self.store_path)
+        store = self.open_jobs()
         try:
             collected = store.last_collected()
             if self._vectors is None or collected != self._loaded_at:
@@ -62,7 +70,7 @@ class SearchService:
 
     def search(self, pdf_bytes, state=None, top_n=TOP_N):
         """Raises ResumeError (bad resume) or NoJobsError (nothing collected yet)."""
-        lines = read_resume(pdf_bytes)  # checks the file before any other work
+        lines = self.resume_reader.read(pdf_bytes)  # checks the file before any other work
         self._load()
         if not self._jobs:
             raise NoJobsError("No jobs have been collected yet. Run the job update first.")

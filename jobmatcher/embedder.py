@@ -9,11 +9,15 @@ just their dot product.
 
 import numpy as np
 
+from jobmatcher.interfaces import EmbeddingModel
+
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 DIMENSIONS = 384
 
 
-class Embedder:
+class SentenceTransformerEmbedder(EmbeddingModel):
+    """The real model: all-MiniLM-L6-v2 through the sentence-transformers library."""
+
     def __init__(self, model_name=MODEL_NAME):
         self.model_name = model_name
         self._model = None  # loaded on first use: it takes ~15 s and ~90 MB

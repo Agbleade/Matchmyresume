@@ -9,12 +9,25 @@ import html
 import logging
 from datetime import datetime
 
+from jobmatcher.interfaces import JobSource
 from jobmatcher.postings import InvalidPosting, RawPosting
 from jobmatcher.sources.http import SourceError, get_json
 
 log = logging.getLogger(__name__)
 
 API_URL = "https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs"
+
+
+class GreenhouseSource(JobSource):
+    """JobSource for companies whose careers page runs on Greenhouse."""
+
+    name = "greenhouse"
+
+    def __init__(self, session=None, sleep=None):
+        self.session, self.sleep = session, sleep  # injectable, so tests never touch the internet
+
+    def fetch(self, company):
+        return fetch_company(company.token, session=self.session, sleep=self.sleep)
 
 
 def fetch_company(board_token, session=None, sleep=None):

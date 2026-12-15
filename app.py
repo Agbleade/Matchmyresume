@@ -10,12 +10,12 @@ from pathlib import Path
 import streamlit as st
 
 from jobmatcher import update
-from jobmatcher.embedder import Embedder
 from jobmatcher.location import STATES
 from jobmatcher.matcher import TOP_N
 from jobmatcher.resume import ResumeError
-from jobmatcher.search import NoJobsError, SearchService
+from jobmatcher.search import NoJobsError
 from jobmatcher.store import JobStore
+from jobmatcher.wiring import build_search_service
 
 SAMPLES = Path(__file__).resolve().parent / "data" / "samples"
 ANYWHERE = "Anywhere in the US (no filter)"
@@ -27,7 +27,7 @@ st.set_page_config(page_title="MatchMyResume", page_icon="📄", layout="centere
 @st.cache_resource(show_spinner="Loading the matching model and jobs (only when the app starts)…")
 def get_service():
     """One search service (and one loaded model) shared by every search."""
-    service = SearchService(embedder=Embedder())
+    service = build_search_service()
     service.warm_up()
     return service
 

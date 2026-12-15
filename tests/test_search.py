@@ -5,8 +5,9 @@ import pytest
 from jobmatcher.pdfmaker import make_pdf
 from jobmatcher.processor import ProcessedJob
 from jobmatcher.resume import ResumeError
-from jobmatcher.search import NoJobsError, SearchService
+from jobmatcher.search import NoJobsError
 from jobmatcher.store import JobStore
+from jobmatcher.wiring import build_search_service
 from tests.fake_embedder import FakeEmbedder
 
 RESUME = make_pdf([
@@ -30,7 +31,9 @@ def job(source_id, lines, states=("IL",)):
 
 @pytest.fixture
 def service(tmp_path):
-    return SearchService(tmp_path / "jobs.db", embedder=FakeEmbedder())
+    service = build_search_service(tmp_path / "jobs.db", embedder=FakeEmbedder())
+    service.store_path = tmp_path / "jobs.db"  # for fill() below
+    return service
 
 
 def fill(service, jobs):
