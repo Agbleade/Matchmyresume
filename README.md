@@ -27,8 +27,8 @@ The image contains the app, the `all-MiniLM-L6-v2` model and a snapshot of the j
 **Pull the published image and run it:**
 
 ```powershell
-docker pull DOCKERHUB_USER/matchmyresume:latest
-docker run --rm -p 8501:8501 DOCKERHUB_USER/matchmyresume:latest
+docker pull alexdocker2004/matchmyresume:latest
+docker run --rm -p 8501:8501 alexdocker2004/matchmyresume:latest
 ```
 
 Then open **http://localhost:8501**. Press `Ctrl+C` in the terminal to stop it.
